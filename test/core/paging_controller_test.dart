@@ -115,6 +115,38 @@ void main() {
         ]);
       });
 
+      test('keeps modifications made during a fetch that fails', () async {
+        final completer = Completer<List<String>>();
+
+        pagingController = PagingController<int, String>(
+          value: PagingState(
+            pages: const [
+              ['Item 1', 'Item 2'],
+            ],
+            keys: const [1],
+          ),
+          getNextPageKey: (state) => state.keys.last + 1,
+          fetchPage: (_) => completer.future,
+        );
+
+        pagingController.fetchNextPage();
+
+        pagingController.value = pagingController.value.copyWith(
+          pages: [
+            ['Item 2'],
+          ],
+        );
+
+        completer.completeError(Exception());
+        await Future.value(null);
+
+        expect(pagingController.value.isLoading, isFalse);
+        expect(pagingController.value.error, isA<Exception>());
+        expect(pagingController.value.pages, [
+          ['Item 2'],
+        ]);
+      });
+
       test('catches Exceptions', () async {
         pagingController = PagingController<int, String>(
           getNextPageKey: (state) => nextPageKey,

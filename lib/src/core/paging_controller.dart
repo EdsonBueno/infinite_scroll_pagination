@@ -90,7 +90,8 @@ class PagingController<PageKeyType, ItemType>
         keys: [...state.keys, nextPageKey],
       );
     } catch (error) {
-      state = state.copyWith(error: error);
+      // The state may have been modified during the fetch operation here too.
+      state = value.copyWith(error: error);
 
       if (error is! Exception) {
         // Errors which are not exceptions indicate that something
