@@ -1,3 +1,11 @@
+## 6.0.0+1 - 2026-12-28
+### Changed
+- New demo, new diagram and simpler text in the README
+
+### Fixed
+- Bloc and searching examples in the cookbook
+- Broken and outdated links in the README
+
 ## 6.0.0 - 2026-11-22
 ### Added
 - `hitTestBehavior` in scroll views and `PagedPageView`

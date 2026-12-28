@@ -84,7 +84,7 @@ class _ExampleScreenState extends State<ExampleScreen> {
 
 ## Using a custom State Management
 
-You can use any state managment approach you prefer.
+You can use any state management approach you prefer.
 The only requirements for the Paged Widget to work are that you provide a PagingState and a function to fetch the next page.
 Here is an example in flutter_bloc:
 
@@ -95,31 +95,29 @@ final class FetchNextPhotoPage extends PhotoEvent {}
 
 class PhotoBloc extends Bloc<PhotoEvent, PagingState<int, Photo>> {
   PhotoBloc() : super(PagingState()) {
-    on<FetchNextPhotoPage>((event, emit) {
-        final state = state;
-        if (state.isLoading) return;
+    on<FetchNextPhotoPage>((event, emit) async {
+      if (state.isLoading) return;
 
-        emit(state.copyWith(isLoading: true, error: null));
+      emit(state.copyWith(isLoading: true, error: null));
 
-        try {
-          final newKey = (state.keys.lastOrNull ?? 0) + 1;
-          final newItems = await RemoteApi.getPhotos(newKey);
-          final isLastPage = newItems.isEmpty;
+      try {
+        final newKey = (state.keys.lastOrNull ?? 0) + 1;
+        final newItems = await RemoteApi.getPhotos(newKey);
+        final isLastPage = newItems.isEmpty;
 
-          emit(state.copyWith(
-            pages: [...state.pages, newItems],
-            keys: [...state.keys, newKey],
-            hasNextPage: !isLastPage,
-            isLoading: false,
-          ));
-        } catch (error) {
-          emit(state.copyWith(
-            error: error,
-            isLoading: false,
-          ));
-        }
-      },
-    );
+        emit(state.copyWith(
+          pages: [...state.pages, newItems],
+          keys: [...state.keys, newKey],
+          hasNextPage: !isLastPage,
+          isLoading: false,
+        ));
+      } catch (error) {
+        emit(state.copyWith(
+          error: error,
+          isLoading: false,
+        ));
+      }
+    });
   }
 }
 ```
@@ -132,7 +130,7 @@ class _ExampleScreenState extends State<ExampleScreen> {
 
   @override
   void dispose() {
-    _bloc.dispose();
+    _bloc.close();
     super.dispose();
   }
 
@@ -141,7 +139,7 @@ class _ExampleScreenState extends State<ExampleScreen> {
     bloc: _bloc,
     builder: (context, state) => PagedListView<int, Photo>(
       state: state,
-      fetchNextPage: _bloc.fetchNextPage,
+      fetchNextPage: () => _bloc.add(FetchNextPhotoPage()),
       builderDelegate: PagedChildBuilderDelegate(
         itemBuilder: (context, item, index) => ImageListTile(item: item),
       ),
@@ -252,7 +250,7 @@ Notice that your preceding/following widgets should also be [Sliver](https://flu
 
 ## Searching/Filtering/Sorting
 
-There are many ways to integrate searching/filtering/sorting with this package. The best one depends on you state management approach.
+There are many ways to integrate searching/filtering/sorting with this package. The best one depends on your state management approach.
 Below you can see a very simple example:
 
 ```dart
@@ -260,14 +258,8 @@ class _ExampleScreenState extends State<ExampleScreen> {
   String? _searchTerm;
 
   late final _pagingController = PagingController<int, Photo>(
-    getNextPageKey: (state) => (state.keys.lastOrNull ?? 0) + 1,
-    fetchPage: (pageKey) {
-      final results = RemoteApi.getPhotos(pageKey);
-
-      return _searchTerm == null
-          ? results
-          : results.where((photo) => photo.title.contains(_searchTerm!)).toList();
-    },
+    getNextPageKey: (state) => state.lastPageIsEmpty ? null : state.nextIntPageKey,
+    fetchPage: (pageKey) => RemoteApi.getPhotos(pageKey, search: _searchTerm),
   );
 
   void _updateSearchTerm(String searchTerm) {
@@ -298,12 +290,6 @@ class _ExampleScreenState extends State<ExampleScreen> {
           ),
         ],
       );
-
-  @override
-  void dispose() {
-    _pagingController.dispose();
-    super.dispose();
-  }
 }
 ```
 
